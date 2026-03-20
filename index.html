@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocalFX – Real-Time Voice Effects</title>
+    <meta name="description" content="Transform your voice in real time. Ultra-low latency voice effects for Android. Robot, Angel, Deep, Chipmunk and more — tap to start.">
+    <meta property="og:title" content="VocalFX – Real-Time Voice Effects">
+    <meta property="og:description" content="Transform your voice in real time. Ultra-low latency voice effects for Android.">
+    <meta property="og:type" content="website">
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --cyan:   #00f0ff;
+            --purple: #ab5cf7;
+            --pink:   #ff2d78;
+            --bg:     #07080f;
+            --card:   #0e1420;
+            --border: #162030;
+            --text:   #c8d8f0;
+            --muted:  #4a6a8a;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            background: rgba(7,8,15,0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .nav-logo {
+            font-size: 20px; font-weight: 800; color: #f0f6ff;
+            text-decoration: none; display: flex; align-items: center; gap: 8px;
+        }
+        .nav-links { display: flex; gap: 28px; list-style: none; }
+        .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; transition: color 0.2s; }
+        .nav-links a:hover { color: #f0f6ff; }
+        .nav-cta {
+            background: var(--purple); color: #fff !important;
+            padding: 8px 18px; border-radius: 20px; font-weight: 600; font-size: 13px !important;
+        }
+
+        /* ── HERO ── */
+        .hero {
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 80px 24px 60px; position: relative; overflow: hidden;
+        }
+        .hero-glow {
+            position: absolute; border-radius: 50%;
+            filter: blur(130px); opacity: 0.16; pointer-events: none;
+        }
+        .hero-glow-1 { width: 600px; height: 600px; background: var(--purple); top: -100px; left: -150px; }
+        .hero-glow-2 { width: 500px; height: 500px; background: var(--cyan); bottom: -100px; right: -100px; }
+
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(171,92,247,0.12); border: 1px solid rgba(171,92,247,0.3);
+            border-radius: 20px; padding: 6px 16px; font-size: 13px; color: var(--purple); margin-bottom: 28px;
+        }
+        .hero-badge .dot {
+            width: 6px; height: 6px; background: var(--purple); border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { opacity:1; transform:scale(1); }
+            50% { opacity:0.5; transform:scale(0.8); }
+        }
+
+        .hero h1 {
+            font-size: clamp(48px, 8vw, 88px); font-weight: 900;
+            line-height: 1.0; letter-spacing: -2px; color: #f0f6ff; margin-bottom: 12px;
+        }
+        .hero h1 span {
+            background: linear-gradient(135deg, var(--cyan), var(--purple), var(--pink));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero-sub {
+            font-size: clamp(17px, 2.5vw, 22px); color: var(--muted);
+            max-width: 560px; line-height: 1.6; margin-bottom: 40px;
+        }
+        .hero-buttons {
+            display: flex; gap: 14px; flex-wrap: wrap;
+            justify-content: center; margin-bottom: 64px;
+        }
+        .btn-primary {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: linear-gradient(135deg, var(--purple), #7b2cf7);
+            color: #fff; padding: 16px 32px; border-radius: 16px;
+            font-size: 16px; font-weight: 700; text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 8px 32px rgba(171,92,247,0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(171,92,247,0.45); }
+        .btn-secondary {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: transparent; color: var(--text);
+            padding: 16px 32px; border-radius: 16px; font-size: 16px; font-weight: 600;
+            text-decoration: none; border: 1px solid var(--border);
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .btn-secondary:hover { border-color: var(--purple); background: rgba(171,92,247,0.06); }
+
+        /* Phone mockup */
+        .phone-mockup { position: relative; width: 260px; margin: 0 auto; }
+        .phone-frame {
+            background: #0a0e1c; border: 2px solid #1e2a40; border-radius: 40px; padding: 14px;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px #1a2440;
+        }
+        .phone-screen {
+            background: #07080f; border-radius: 28px; overflow: hidden;
+            aspect-ratio: 9/19; display: flex; flex-direction: column;
+        }
+        .phone-status { height: 26px; background: #07080f; display: flex; align-items: center; justify-content: center; }
+        .phone-notch { width: 72px; height: 9px; background: #0e1420; border-radius: 5px; }
+        .phone-content { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; }
+        .phone-header { display: flex; align-items: center; justify-content: space-between; }
+        .phone-title { font-size: 13px; font-weight: 800; color: #f0f6ff; }
+        .phone-dot { width: 7px; height: 7px; border-radius: 50%; background: #2ebc84; }
+        .phone-viz {
+            height: 65px; background: #0d0a18; border-radius: 10px; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .viz-bars { display: flex; align-items: flex-end; gap: 2px; height: 48px; padding: 0 6px; }
+        .viz-bar { width: 6px; border-radius: 3px; animation: barAnim 1.2s ease-in-out infinite; }
+        @keyframes barAnim {
+            0%,100% { transform: scaleY(0.25); }
+            50% { transform: scaleY(1); }
+        }
+        .phone-btn {
+            height: 34px; background: linear-gradient(135deg, #5b3bf5, #7b2cf7);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; color: #fff;
+        }
+        .phone-tabs {
+            display: flex; gap: 3px; background: #10161f;
+            border-radius: 9px; padding: 3px;
+        }
+        .phone-tab {
+            flex: 1; height: 22px; border-radius: 7px; font-size: 7.5px;
+            display: flex; align-items: center; justify-content: center; color: #4a6a8a;
+        }
+        .phone-tab.active { background: #5b3bf5; color: #fff; }
+        .phone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+        .phone-preset {
+            height: 36px; border-radius: 9px; display: flex; align-items: center;
+            padding: 0 8px; gap: 5px; font-size: 9px; font-weight: 600; color: #c8d8f0;
+        }
+
+        /* ── STATS ── */
+        .stats-wrap {
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            background: #090b14;
+        }
+        .stats {
+            max-width: 900px; margin: 0 auto; padding: 0 24px;
+            display: flex; justify-content: center; flex-wrap: wrap;
+        }
+        .stat {
+            flex: 1; min-width: 160px; max-width: 220px; text-align: center;
+            padding: 36px 20px; border-right: 1px solid var(--border);
+        }
+        .stat:last-child { border-right: none; }
+        .stat-value {
+            font-size: 38px; font-weight: 900; line-height: 1; margin-bottom: 6px;
+            background: linear-gradient(135deg, var(--cyan), var(--purple));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .stat-label { font-size: 13px; color: var(--muted); }
+
+        /* ── SECTIONS ── */
+        section { padding: 80px 24px; max-width: 1100px; margin: 0 auto; }
+        .section-label {
+            font-size: 11px; font-weight: 700; letter-spacing: 3px;
+            color: var(--purple); text-transform: uppercase; margin-bottom: 12px;
+        }
+        .section-title {
+            font-size: clamp(28px, 4vw, 44px); font-weight: 800; color: #f0f6ff;
+            line-height: 1.15; margin-bottom: 16px; letter-spacing: -0.5px;
+        }
+        .section-sub {
+            font-size: 17px; color: var(--muted); max-width: 540px;
+            line-height: 1.7; margin-bottom: 56px;
+        }
+
+        /* ── FEATURES ── */
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .feature-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 20px; padding: 28px; transition: border-color 0.3s, transform 0.3s;
+        }
+        .feature-card:hover { border-color: rgba(171,92,247,0.4); transform: translateY(-3px); }
+        .feature-icon { font-size: 32px; margin-bottom: 16px; display: block; }
+        .feature-title { font-size: 17px; font-weight: 700; color: #e0eeff; margin-bottom: 8px; }
+        .feature-desc { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+        /* ── PRESETS ── */
+        .presets-bg { background: #090b14; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .presets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+        .preset-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+            padding: 18px 16px; display: flex; align-items: center; gap: 12px;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .preset-card:hover { border-color: rgba(0,240,255,0.25); background: #111828; }
+        .preset-emoji { font-size: 26px; flex-shrink: 0; }
+        .preset-name { font-size: 14px; font-weight: 700; color: #e0eeff; }
+        .preset-tags { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+        .preset-tag {
+            font-size: 9px; font-weight: 600; padding: 2px 7px; border-radius: 10px;
+            background: rgba(171,92,247,0.12); color: var(--purple);
+        }
+
+        /* ── STEPS ── */
+        .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
+        .step {
+            padding: 28px; background: var(--card);
+            border: 1px solid var(--border); border-radius: 20px;
+        }
+        .step-number {
+            font-size: 48px; font-weight: 900; line-height: 1;
+            background: linear-gradient(135deg, var(--cyan), var(--purple));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; margin-bottom: 12px;
+        }
+        .step-title { font-size: 16px; font-weight: 700; color: #e0eeff; margin-bottom: 8px; }
+        .step-desc { font-size: 14px; color: var(--muted); line-height: 1.65; }
+
+        /* ── CTA ── */
+        .cta-wrap { position: relative; overflow: hidden; }
+        .cta-section { text-align: center; padding: 100px 24px; max-width: 700px; margin: 0 auto; }
+        .cta-glow {
+            position: absolute; width: 700px; height: 400px;
+            background: radial-gradient(ellipse, rgba(171,92,247,0.14), transparent 70%);
+            top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none;
+        }
+        .cta-section h2 {
+            font-size: clamp(32px, 5vw, 56px); font-weight: 900; color: #f0f6ff;
+            letter-spacing: -1px; margin-bottom: 16px;
+        }
+        .cta-section p { font-size: 18px; color: var(--muted); margin-bottom: 40px; }
+        .play-badge {
+            display: inline-flex; align-items: center; gap: 12px;
+            background: #f0f6ff; color: #07080f; padding: 16px 32px; border-radius: 16px;
+            text-decoration: none; font-weight: 700; font-size: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 8px 32px rgba(240,246,255,0.12);
+        }
+        .play-badge:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(240,246,255,0.22); }
+
+        /* ── FOOTER ── */
+        .footer-wrap { border-top: 1px solid var(--border); }
+        footer {
+            padding: 36px 24px; display: flex; align-items: center;
+            justify-content: space-between; flex-wrap: wrap; gap: 20px;
+            max-width: 1100px; margin: 0 auto;
+        }
+        .footer-brand { font-size: 15px; font-weight: 700; color: #f0f6ff; }
+        .footer-brand span { color: var(--muted); font-weight: 400; }
+        .footer-links { display: flex; gap: 24px; list-style: none; }
+        .footer-links a { color: var(--muted); text-decoration: none; font-size: 14px; transition: color 0.2s; }
+        .footer-links a:hover { color: #f0f6ff; }
+
+        @media (max-width: 640px) {
+            .nav-links { display: none; }
+            .stat { border-right: none; border-bottom: 1px solid var(--border); }
+            .stat:last-child { border-bottom: none; }
+            footer { flex-direction: column; align-items: center; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+    <a href="#" class="nav-logo">🎙️ VocalFX</a>
+    <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#presets">Presets</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#download" class="nav-cta">Download</a></li>
+    </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+    <div class="hero-glow hero-glow-1"></div>
+    <div class="hero-glow hero-glow-2"></div>
+
+    <div class="hero-badge">
+        <span class="dot"></span>
+        Real-time DSP · Under 20ms latency
+    </div>
+
+    <h1>Your voice.<br><span>Transformed.</span></h1>
+    <p class="hero-sub">Real-time voice effects on Android. No lag, no compromise — just tap and speak.</p>
+
+    <div class="hero-buttons">
+        <a href="#download" class="btn-primary">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M3.18 23.76c.3.17.64.24.99.21l13.7-7.91-2.86-2.86-11.83 10.56zm-1.5-20.7a2.01 2.01 0 000 1.88l11.04 11.05 2.87-2.87L1.68 3.06zm19.65 8.28l-3.07-1.77-3.2 3.2 3.2 3.2 3.1-1.79c.88-.51.88-1.84-.03-2.84zM4.17.25L15.99 11.1l-2.86-2.87L4.18.24c-.36-.21-.75-.24-1.01-.1z"/></svg>
+            Get it on Google Play
+        </a>
+        <a href="#features" class="btn-secondary">See features →</a>
+    </div>
+
+    <!-- Phone mockup -->
+    <div class="phone-mockup">
+        <div class="phone-frame">
+            <div class="phone-screen">
+                <div class="phone-status"><div class="phone-notch"></div></div>
+                <div class="phone-content">
+                    <div class="phone-header">
+                        <div class="phone-title">VocalFX</div>
+                        <div class="phone-dot"></div>
+                    </div>
+                    <div class="phone-viz">
+                        <div class="viz-bars" id="vizBars"></div>
+                    </div>
+                    <div class="phone-btn">▶ Start</div>
+                    <div class="phone-tabs">
+                        <div class="phone-tab active">🎭 Effects</div>
+                        <div class="phone-tab">🎛️ Edit</div>
+                        <div class="phone-tab">⚙️ Settings</div>
+                    </div>
+                    <div class="phone-grid">
+                        <div class="phone-preset" style="background:#1c2b3a">🎙️ Clean</div>
+                        <div class="phone-preset" style="background:#12104a">😈 Deep</div>
+                        <div class="phone-preset" style="background:#030d20">😇 Angel</div>
+                        <div class="phone-preset" style="background:#0e1f0e">🤖 Robot</div>
+                        <div class="phone-preset" style="background:#3a1a00">🐿️ Chipmunk</div>
+                        <div class="phone-preset" style="background:#251000">⚡ Dalek</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-wrap">
+    <div class="stats">
+        <div class="stat"><div class="stat-value">&lt;20ms</div><div class="stat-label">End-to-end latency</div></div>
+        <div class="stat"><div class="stat-value">12+</div><div class="stat-label">Voice presets</div></div>
+        <div class="stat"><div class="stat-value">8</div><div class="stat-label">DSP effect types</div></div>
+        <div class="stat"><div class="stat-value">100%</div><div class="stat-label">On-device processing</div></div>
+    </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+    <div class="section-label">Why VocalFX</div>
+    <h2 class="section-title">Professional effects.<br>Zero complexity.</h2>
+    <p class="section-sub">Built on the Oboe audio engine with native C++ DSP algorithms — the same stack used in pro audio apps.</p>
+    <div class="features-grid">
+        <div class="feature-card">
+            <span class="feature-icon">⚡</span>
+            <div class="feature-title">Ultra-low latency</div>
+            <div class="feature-desc">Under 20ms end-to-end. You hear your processed voice instantly — no echo, no delay.</div>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🎭</span>
+            <div class="feature-title">12+ presets</div>
+            <div class="feature-desc">Robot, Angel, Deep, Chipmunk, Dalek, Alien, Choir, Echo and more — one tap to switch.</div>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🎛️</span>
+            <div class="feature-title">Full parameter control</div>
+            <div class="feature-desc">Edit tab gives you direct access to every effect parameter. Save your own custom presets.</div>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🔊</span>
+            <div class="feature-title">Studio-grade DSP chain</div>
+            <div class="feature-desc">Pitch shift, reverb, chorus, harmonizer, ring mod, waveshaper, bitcrusher, tremolo — all in real time.</div>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🎤</span>
+            <div class="feature-title">Built-in mic only</div>
+            <div class="feature-desc">Always uses your phone's built-in microphone for consistent, predictable sound quality.</div>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🎧</span>
+            <div class="feature-title">Wired headphones required</div>
+            <div class="feature-desc">Jack 3.5mm or USB audio for the lowest possible round-trip latency. Bluetooth is intentionally unsupported.</div>
+        </div>
+    </div>
+</section>
+
+<!-- PRESETS -->
+<div class="presets-bg">
+<section id="presets">
+    <div class="section-label">Voice Presets</div>
+    <h2 class="section-title">Pick your character.</h2>
+    <p class="section-sub">Every preset is carefully tuned. Tap once to apply, use the Edit tab to make it yours.</p>
+    <div class="presets-grid">
+        <div class="preset-card"><span class="preset-emoji">🎙️</span><div><div class="preset-name">Clean</div><div class="preset-tags"><span class="preset-tag">DRY</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">😇</span><div><div class="preset-name">Angel</div><div class="preset-tags"><span class="preset-tag">REVERB</span><span class="preset-tag">HARMONY</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">😈</span><div><div class="preset-name">Deep</div><div class="preset-tags"><span class="preset-tag">PITCH</span><span class="preset-tag">REVERB</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">🤖</span><div><div class="preset-name">Robot</div><div class="preset-tags"><span class="preset-tag">RING MOD</span><span class="preset-tag">DIST</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">🐿️</span><div><div class="preset-name">Chipmunk</div><div class="preset-tags"><span class="preset-tag">PITCH +10</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">👽</span><div><div class="preset-name">Alien</div><div class="preset-tags"><span class="preset-tag">RING MOD</span><span class="preset-tag">CHORUS</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">🔊</span><div><div class="preset-name">Echo</div><div class="preset-tags"><span class="preset-tag">DELAY</span><span class="preset-tag">REVERB</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">🎵</span><div><div class="preset-name">Choir</div><div class="preset-tags"><span class="preset-tag">CHORUS</span><span class="preset-tag">REVERB</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">⛪</span><div><div class="preset-name">Kościół</div><div class="preset-tags"><span class="preset-tag">REVERB</span><span class="preset-tag">DELAY</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">📞</span><div><div class="preset-name">Telephone</div><div class="preset-tags"><span class="preset-tag">EQ</span><span class="preset-tag">DIST</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">🎶</span><div><div class="preset-name">Harmony</div><div class="preset-tags"><span class="preset-tag">HARMONY</span><span class="preset-tag">REVERB</span></div></div></div>
+        <div class="preset-card"><span class="preset-emoji">⚡</span><div><div class="preset-name">Dalek</div><div class="preset-tags"><span class="preset-tag">RING MOD</span><span class="preset-tag">DIST</span></div></div></div>
+    </div>
+</section>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+    <div class="section-label">How it works</div>
+    <h2 class="section-title">Three steps.<br>That's it.</h2>
+    <p class="section-sub">No account, no sign-up, no cloud. Just plug in and speak.</p>
+    <div class="steps">
+        <div class="step">
+            <div class="step-number">01</div>
+            <div class="step-title">Plug in wired headphones</div>
+            <div class="step-desc">Jack 3.5mm or USB audio adapter. Wired headphones are required for lag-free monitoring.</div>
+        </div>
+        <div class="step">
+            <div class="step-number">02</div>
+            <div class="step-title">Choose a preset</div>
+            <div class="step-desc">Tap any preset in the Effects tab. Use the FX Power slider to dial in the intensity.</div>
+        </div>
+        <div class="step">
+            <div class="step-number">03</div>
+            <div class="step-title">Press Start and speak</div>
+            <div class="step-desc">The DSP engine starts instantly. Hear your transformed voice in real time through your headphones.</div>
+        </div>
+        <div class="step">
+            <div class="step-number">04</div>
+            <div class="step-title">Fine-tune and save</div>
+            <div class="step-desc">Edit individual parameters in the Edit tab. Save as a custom preset for quick access later.</div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-wrap" id="download">
+    <div class="cta-glow"></div>
+    <div class="cta-section">
+        <h2>Ready to transform<br>your voice?</h2>
+        <p>Free download on Google Play. No ads, no subscriptions.</p>
+        <a href="https://play.google.com/store/apps/details?id=com.iwelautomatyka.vocalfx" class="play-badge">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path d="M3.18 23.76c.3.17.64.24.99.21l13.7-7.91-2.86-2.86-11.83 10.56zm-1.5-20.7a2.01 2.01 0 000 1.88l11.04 11.05 2.87-2.87L1.68 3.06zm19.65 8.28l-3.07-1.77-3.2 3.2 3.2 3.2 3.1-1.79c.88-.51.88-1.84-.03-2.84zM4.17.25L15.99 11.1l-2.86-2.87L4.18.24c-.36-.21-.75-.24-1.01-.1z"/></svg>
+            Get it on Google Play
+        </a>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer-wrap">
+    <footer>
+        <div class="footer-brand">🎙️ VocalFX <span>· Janusz Wierzchowski · iWelAutomatyka</span></div>
+        <ul class="footer-links">
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+            <li><a href="mailto:iwelautomatyka@gmail.com">Contact</a></li>
+        </ul>
+    </footer>
+</div>
+
+<script>
+    const barsContainer = document.getElementById('vizBars');
+    const colors = ['#00f0ff','#5a80ff','#ab5cf7','#ff2d78'];
+    for (let i = 0; i < 22; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'viz-bar';
+        bar.style.height = (10 + Math.random() * 38) + 'px';
+        bar.style.background = colors[Math.floor(i / 22 * colors.length)];
+        bar.style.animationDelay = (Math.random() * 1.2) + 's';
+        bar.style.animationDuration = (0.7 + Math.random() * 0.9) + 's';
+        barsContainer.appendChild(bar);
+    }
+</script>
+
+</body>
+</html>
